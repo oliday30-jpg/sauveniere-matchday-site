@@ -372,7 +372,7 @@
     <div class="sv-grid wide align-stretch">
       <div class="sv-card">
         <h2>Buts par 90 minutes</h2>
-        <p class="sv-note">Buts de championnat rapportés aux minutes jouées (×90). Minutes = toutes compétitions avec détail disponible (pas strictement le championnat).</p>
+        <p class="sv-note">Buts de championnat rapportés aux minutes jouées (×90), joueurs ayant au moins 270 minutes. Minutes = toutes compétitions avec détail disponible (pas strictement le championnat).</p>
         <table class="sv-table sv-table-ratio" id="sv-table-buts90">
           <thead><tr><th>Joueur</th><th>Buts / 90 min</th></tr></thead>
           <tbody></tbody>
@@ -381,7 +381,7 @@
 
       <div class="sv-card">
         <h2>Cartons jaunes par 90 minutes</h2>
-        <p class="sv-note">Jaunes de championnat rapportés aux minutes jouées (×90). Minutes = toutes compétitions avec détail disponible (pas strictement le championnat).</p>
+        <p class="sv-note">Jaunes de championnat rapportés aux minutes jouées (×90), joueurs ayant au moins 270 minutes. Minutes = toutes compétitions avec détail disponible (pas strictement le championnat).</p>
         <table class="sv-table sv-table-ratio" id="sv-table-cartons90">
           <thead><tr><th>Joueur</th><th>Jaunes / 90 min</th></tr></thead>
           <tbody></tbody>
@@ -956,8 +956,8 @@
         ['Minutes jouées', usage.minutes ?? '—'],
         ['Buts (champ.)', buteur.buts_championnat ?? 0],
         ['Jaunes (champ.)', carton.jaunes_championnat ?? 0],
-        ['Buts / 90 min', ratio.buts_par_90 ?? 0],
-        ['Jaunes / 90 min', ratio.cartons_par_90 ?? 0],
+        ['Buts / 90 min', (ratio.minutes || 0) >= MIN_MINUTES_RATIO ? (ratio.buts_par_90 ?? 0) : '—'],
+        ['Jaunes / 90 min', (ratio.minutes || 0) >= MIN_MINUTES_RATIO ? (ratio.cartons_par_90 ?? 0) : '—'],
       ].forEach(([label, value]) => {
         const tile = document.createElement('div');
         tile.className = 'sv-tile';
@@ -973,10 +973,15 @@
   }
 
   // ---- Buts/cartons par 90 min : deux tableaux, pastilles bien visibles ----
+  // Minimum de minutes pour les ratios "par 90 min" : en dessous, un seul
+  // carton ou but en quelques minutes donne un chiffre absurde (ex. 1 jaune
+  // en 9 minutes = 10 jaunes / 90 min). 270 = trois matchs complets.
+  const MIN_MINUTES_RATIO = 270;
+
   function renderRatioTable(tableId, rows, field, colorVar, pillClass) {
     const tbody = document.querySelector('#' + tableId + ' tbody');
     tbody.innerHTML = '';
-    const sorted = rows.filter((r) => r[field] > 0).sort((a, b) => b[field] - a[field]);
+    const sorted = rows.filter((r) => r[field] > 0 && (r.minutes || 0) >= MIN_MINUTES_RATIO).sort((a, b) => b[field] - a[field]);
     const maxVal = d3.max(sorted, (r) => r[field]) || 1;
     sorted.forEach((r, i) => {
       const tr = document.createElement('tr');
